@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Sprout } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -16,15 +15,24 @@ export default function AdminLoginPage() {
     e.preventDefault();
     setError("");
     setLoading(true);
-    const supabase = createClient();
-    const { error: err } = await supabase.auth.signInWithPassword({ email, password });
-    setLoading(false);
-    if (err) {
-      setError("ईमेल किंवा पासवर्ड चुकीचा आहे. कृपया पुन्हा प्रयत्न करा.");
-      return;
+    try {
+      const res = await fetch("/api/admin/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "ईमेल किंवा पासवर्ड चुकीचा आहे.");
+        setLoading(false);
+        return;
+      }
+      router.push("/admin");
+      router.refresh();
+    } catch {
+      setError("सर्व्हरशी संपर्क होऊ शकला नाही.");
+      setLoading(false);
     }
-    router.push("/admin");
-    router.refresh();
   };
 
   return (
@@ -35,7 +43,7 @@ export default function AdminLoginPage() {
             <Sprout className="w-6 h-6" />
           </div>
           <h1 className="text-2xl font-bold text-forest">प्रशासक लॉगिन</h1>
-          <p className="text-sm text-ink/65">हिरवाई रोपवाटिका व्यवस्थापन पॅनेल</p>
+          <p className="text-sm text-ink/65">श्री स्वामी समर्थ रोपवाटिका व्यवस्थापन</p>
         </div>
 
         <form onSubmit={handleLogin} className="space-y-4">
